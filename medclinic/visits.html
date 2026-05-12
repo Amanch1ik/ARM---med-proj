@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Приёмы — МедПлюс</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+
+<nav class="site-nav navbar navbar-expand-lg">
+    <div class="container">
+        <a class="navbar-brand" href="index.html"><i class="bi bi-heart-pulse-fill"></i> Мед<span class="accent">Плюс</span></a>
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+            <i class="bi bi-list text-white fs-3"></i>
+        </button>
+        <div class="collapse navbar-collapse" id="nav">
+            <ul class="navbar-nav mx-auto">
+                <li class="nav-item"><a class="nav-link" href="index.html">Главная</a></li>
+                <li class="nav-item"><a class="nav-link" href="doctors.html">Врачи</a></li>
+                <li class="nav-item"><a class="nav-link" href="services.html">Услуги</a></li>
+                <li class="nav-item"><a class="nav-link" href="schedule.html">Расписание</a></li>
+                <li class="nav-item"><a class="nav-link" href="patients.html">Пациенты</a></li>
+                <li class="nav-item"><a class="nav-link" href="visits.html">Приёмы</a></li>
+                <li class="nav-item"><a class="nav-link" href="medicines.html">Склад</a></li>
+                <li class="nav-item"><a class="nav-link" href="reports.html">Отчёты</a></li>
+            </ul>
+            <a href="visits.html" class="nav-link btn-login"><i class="bi bi-calendar-plus me-1"></i>Записать пациента</a>
+        </div>
+    </div>
+</nav>
+
+<header class="page-header">
+    <div class="container">
+        <h1><i class="bi bi-calendar-week me-2"></i>Журнал приёмов</h1>
+        <nav><ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="index.html">Главная</a></li>
+            <li class="breadcrumb-item active">Приёмы</li>
+        </ol></nav>
+    </div>
+</header>
+
+<div class="container">
+
+    <!-- Форма записи на приём -->
+    <div class="form-section mb-4">
+        <h3><i class="bi bi-plus-circle me-1"></i>Новая запись на приём</h3>
+        <form id="visit-form" class="row g-3 needs-validation" novalidate>
+            <div class="col-md-4">
+                <label class="form-label">Пациент *</label>
+                <select id="v-patient" class="form-select" required></select>
+                <div class="invalid-feedback">Выберите пациента</div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Врач *</label>
+                <select id="v-doctor" class="form-select" required></select>
+                <div class="invalid-feedback">Выберите врача</div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Услуга *</label>
+                <select id="v-service" class="form-select" required></select>
+                <div class="invalid-feedback">Выберите услугу</div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Дата приёма *</label>
+                <input type="date" id="v-date" class="form-control" required>
+                <div class="invalid-feedback">Укажите дату</div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Время *</label>
+                <input type="time" id="v-time" class="form-control" required>
+                <div class="invalid-feedback">Укажите время</div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Комментарий администратора</label>
+                <input type="text" id="v-notes" class="form-control" placeholder="например, повторный приём, контрольный осмотр">
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check2-circle"></i> Создать запись
+                </button>
+                <button type="reset" class="btn btn-outline-secondary">Очистить</button>
+                <span id="price-preview" class="ms-3 text-muted"></span>
+            </div>
+        </form>
+    </div>
+
+    <!-- Фильтры журнала -->
+    <div class="toolbar">
+        <select id="filter-status" class="form-select" style="max-width: 200px;">
+            <option value="">Все статусы</option>
+            <option value="запланирован">Запланированные</option>
+            <option value="завершён">Завершённые</option>
+            <option value="отменён">Отменённые</option>
+        </select>
+        <select id="filter-period" class="form-select" style="max-width: 200px;">
+            <option value="all">За всё время</option>
+            <option value="today">Сегодня</option>
+            <option value="week">Эта неделя</option>
+            <option value="future" selected>Предстоящие</option>
+            <option value="past">Прошедшие</option>
+        </select>
+        <input type="search" id="search" class="form-control search-input" placeholder="Поиск по пациенту или врачу…">
+    </div>
+
+    <div class="data-table mb-5">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>№</th>
+                    <th>Дата / время</th>
+                    <th>Пациент</th>
+                    <th>Врач</th>
+                    <th>Услуга</th>
+                    <th class="text-end">Стоимость</th>
+                    <th>Статус</th>
+                    <th class="text-end">Действия</th>
+                </tr>
+            </thead>
+            <tbody id="rows">
+                <tr><td colspan="8" class="text-center text-muted py-4">Загрузка…</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<footer class="site-footer">
+    <div class="container">
+        <div class="copy">© 2026 МедПлюс. АРМ администратора клиники.</div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/db.js"></script>
+<script src="js/main.js"></script>
+<script>
+function fillSelects() {
+    const patients = DB.query('SELECT id, full_name, phone FROM patients ORDER BY full_name');
+    const doctors  = DB.query(`SELECT d.id, d.full_name, s.name AS spec
+                               FROM doctors d JOIN specialties s ON s.id=d.specialty_id
+                               ORDER BY d.full_name`);
+    const services = DB.query('SELECT id, name, price, category FROM services ORDER BY category, name');
+
+    const pSel = document.getElementById('v-patient');
+    pSel.innerHTML = '<option value="">— выберите —</option>' +
+        patients.map(p => `<option value="${p.id}">${p.full_name} · ${p.phone}</option>`).join('');
+
+    const dSel = document.getElementById('v-doctor');
+    dSel.innerHTML = '<option value="">— выберите —</option>' +
+        doctors.map(d => `<option value="${d.id}">${d.full_name} (${d.spec})</option>`).join('');
+
+    const sSel = document.getElementById('v-service');
+    sSel.innerHTML = '<option value="">— выберите —</option>' +
+        services.map(s => `<option value="${s.id}" data-price="${s.price}">${s.name} — ${fmtPrice(s.price)}</option>`).join('');
+}
+
+function previewPrice() {
+    const sel = document.getElementById('v-service');
+    const opt = sel.options[sel.selectedIndex];
+    const price = opt && opt.dataset.price;
+    document.getElementById('price-preview').textContent =
+        price ? `К оплате: ${fmtPrice(price)}` : '';
+}
+
+function loadVisits() {
+    const status = document.getElementById('filter-status').value;
+    const period = document.getElementById('filter-period').value;
+    const q      = document.getElementById('search').value.trim().toLowerCase();
+
+    let sql = `
+        SELECT v.*,
+               p.full_name AS patient, p.phone AS patient_phone,
+               d.full_name AS doctor,
+               s.name      AS service,
+               s.price     AS price
+        FROM visits v
+        JOIN patients p ON p.id = v.patient_id
+        JOIN doctors  d ON d.id = v.doctor_id
+        JOIN services s ON s.id = v.service_id
+        WHERE 1=1
+    `;
+    const params = [];
+    if (status) { sql += ' AND v.status = ?'; params.push(status); }
+
+    if (period === 'today')  sql += " AND v.visit_date = date('now')";
+    if (period === 'week')   sql += " AND v.visit_date BETWEEN date('now','weekday 0','-6 day') AND date('now','weekday 0')";
+    if (period === 'future') sql += " AND v.visit_date >= date('now')";
+    if (period === 'past')   sql += " AND v.visit_date <  date('now')";
+
+    if (q) {
+        sql += ` AND (LOWER(p.full_name) LIKE ? OR LOWER(d.full_name) LIKE ?)`;
+        params.push('%'+q+'%', '%'+q+'%');
+    }
+    sql += ' ORDER BY v.visit_date DESC, v.visit_time DESC';
+
+    const rows = DB.query(sql, params);
+    const tbody = document.getElementById('rows');
+
+    if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Записей не найдено</td></tr>';
+        return;
+    }
+
+    const cls = {'запланирован':'status-planned','завершён':'status-done','отменён':'status-canceled'};
+
+    tbody.innerHTML = rows.map((v, i) => `
+        <tr>
+            <td>${i + 1}</td>
+            <td>${fmtDate(v.visit_date)}<br><strong>${v.visit_time}</strong></td>
+            <td>${v.patient}<br><small class="text-muted">${v.patient_phone}</small></td>
+            <td>${v.doctor}</td>
+            <td>${v.service}</td>
+            <td class="text-end"><strong>${fmtPrice(v.price)}</strong></td>
+            <td><span class="status-badge ${cls[v.status]}">${v.status}</span></td>
+            <td class="text-end">
+                <a href="reports.html?tab=order&visit=${v.id}" class="btn btn-sm btn-outline-primary me-1" title="Наряд на посещение">
+                    <i class="bi bi-file-earmark-text"></i>
+                </a>
+                ${v.status === 'запланирован' ? `
+                    <button class="btn btn-sm btn-outline-success me-1" onclick="changeStatus(${v.id},'завершён')" title="Завершить">
+                        <i class="bi bi-check2"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-warning me-1" onclick="changeStatus(${v.id},'отменён')" title="Отменить">
+                        <i class="bi bi-x"></i>
+                    </button>` : ''}
+                <button class="btn btn-sm btn-outline-danger" onclick="deleteVisit(${v.id})" title="Удалить">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function changeStatus(id, status) {
+    DB.exec('UPDATE visits SET status = ? WHERE id = ?', [status, id]);
+    notify('Статус приёма обновлён: ' + status, 'success');
+    loadVisits();
+}
+
+function deleteVisit(id) {
+    if (!confirmAction('Удалить запись на приём?')) return;
+    DB.exec('DELETE FROM visits WHERE id = ?', [id]);
+    notify('Запись удалена', 'success');
+    loadVisits();
+}
+
+function submitVisit(e) {
+    e.preventDefault();
+    const f = e.target;
+    if (!f.checkValidity()) { f.classList.add('was-validated'); return; }
+
+    const data = [
+        +document.getElementById('v-patient').value,
+        +document.getElementById('v-doctor').value,
+        +document.getElementById('v-service').value,
+        document.getElementById('v-date').value,
+        document.getElementById('v-time').value,
+        document.getElementById('v-notes').value.trim() || null
+    ];
+
+    DB.exec(`INSERT INTO visits (patient_id, doctor_id, service_id,
+                                 visit_date, visit_time, notes, status)
+             VALUES (?,?,?,?,?,?,'запланирован')`, data);
+
+    notify('Пациент успешно записан на приём', 'success');
+    f.reset();
+    f.classList.remove('was-validated');
+    document.getElementById('price-preview').textContent = '';
+    loadVisits();
+}
+
+(async function () {
+    await DB.init();
+    fillSelects();
+
+    // Если в URL есть ?doctor=N — подставим его в форму
+    const urlDoctor = new URLSearchParams(location.search).get('doctor');
+    if (urlDoctor) document.getElementById('v-doctor').value = urlDoctor;
+
+    document.getElementById('v-service').addEventListener('change', previewPrice);
+    document.getElementById('visit-form').addEventListener('submit', submitVisit);
+
+    ['filter-status','filter-period','search'].forEach(id => {
+        document.getElementById(id).addEventListener('input', loadVisits);
+        document.getElementById(id).addEventListener('change', loadVisits);
+    });
+
+    loadVisits();
+})();
+</script>
+</body>
+</html>

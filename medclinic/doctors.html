@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Врачи — МедПлюс</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+
+<nav class="site-nav navbar navbar-expand-lg">
+    <div class="container">
+        <a class="navbar-brand" href="index.html"><i class="bi bi-heart-pulse-fill"></i> Мед<span class="accent">Плюс</span></a>
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+            <i class="bi bi-list text-white fs-3"></i>
+        </button>
+        <div class="collapse navbar-collapse" id="nav">
+            <ul class="navbar-nav mx-auto">
+                <li class="nav-item"><a class="nav-link" href="index.html">Главная</a></li>
+                <li class="nav-item"><a class="nav-link" href="doctors.html">Врачи</a></li>
+                <li class="nav-item"><a class="nav-link" href="services.html">Услуги</a></li>
+                <li class="nav-item"><a class="nav-link" href="schedule.html">Расписание</a></li>
+                <li class="nav-item"><a class="nav-link" href="patients.html">Пациенты</a></li>
+                <li class="nav-item"><a class="nav-link" href="visits.html">Приёмы</a></li>
+                <li class="nav-item"><a class="nav-link" href="medicines.html">Склад</a></li>
+                <li class="nav-item"><a class="nav-link" href="reports.html">Отчёты</a></li>
+            </ul>
+            <a href="visits.html" class="nav-link btn-login"><i class="bi bi-calendar-plus me-1"></i>Записать пациента</a>
+        </div>
+    </div>
+</nav>
+
+<header class="page-header">
+    <div class="container">
+        <h1><i class="bi bi-person-badge me-2"></i>Наши врачи</h1>
+        <nav><ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="index.html">Главная</a></li>
+            <li class="breadcrumb-item active">Врачи</li>
+        </ol></nav>
+    </div>
+</header>
+
+<div class="container">
+
+    <div class="toolbar">
+        <select id="filter-spec" class="form-select" style="max-width: 260px;">
+            <option value="">Все специальности</option>
+        </select>
+        <input type="search" id="search" class="form-control search-input" placeholder="Поиск по ФИО…">
+        <span class="ms-auto text-muted small" id="counter"></span>
+    </div>
+
+    <div class="row g-4 mb-5" id="doctors-grid">
+        <!-- карточки -->
+    </div>
+</div>
+
+<footer class="site-footer">
+    <div class="container">
+        <div class="copy">© 2026 МедПлюс. АРМ администратора клиники.</div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/db.js"></script>
+<script src="js/main.js"></script>
+<script>
+function render() {
+    const spec  = document.getElementById('filter-spec').value;
+    const q     = document.getElementById('search').value.trim().toLowerCase();
+
+    let sql = `SELECT d.*, s.name AS specialty
+               FROM doctors d
+               JOIN specialties s ON s.id = d.specialty_id
+               WHERE 1=1`;
+    const params = [];
+    if (spec) { sql += ' AND d.specialty_id = ?'; params.push(spec); }
+    if (q)    { sql += ' AND LOWER(d.full_name) LIKE ?'; params.push('%' + q + '%'); }
+    sql += ' ORDER BY d.full_name';
+
+    const rows = DB.query(sql, params);
+    document.getElementById('counter').textContent = `Найдено: ${rows.length}`;
+
+    const grid = document.getElementById('doctors-grid');
+    if (!rows.length) {
+        grid.innerHTML = '<div class="col-12 text-center text-muted py-5">По вашему запросу никого не найдено</div>';
+        return;
+    }
+    grid.innerHTML = rows.map(d => `
+        <div class="col-md-6 col-lg-4">
+            <article class="doctor-card">
+                <img src="${d.photo_url || 'https://via.placeholder.com/400x500?text=Врач'}"
+                     alt="${d.full_name}" class="doctor-photo" loading="lazy">
+                <div class="doctor-body">
+                    <div class="doctor-name">${d.full_name}</div>
+                    <div class="doctor-spec"><i class="bi bi-bookmark-star me-1"></i>${d.specialty}</div>
+                    <div class="doctor-meta mb-2">
+                        <span class="badge bg-light text-dark me-1"><i class="bi bi-award"></i> ${d.category || '—'} категория</span>
+                        <span class="badge bg-light text-dark"><i class="bi bi-clock-history"></i> стаж ${d.experience} лет</span>
+                    </div>
+                    <div class="doctor-meta">
+                        <i class="bi bi-door-open me-1"></i>Кабинет ${d.room || '—'}<br>
+                        <i class="bi bi-telephone me-1"></i>${d.phone || '—'}
+                    </div>
+                    <a href="visits.html?doctor=${d.id}" class="btn btn-outline-primary btn-sm mt-3 w-100">
+                        <i class="bi bi-calendar-plus"></i> Записать на приём
+                    </a>
+                </div>
+            </article>
+        </div>
+    `).join('');
+}
+
+(async function () {
+    await DB.init();
+
+    const specs = DB.query('SELECT id, name FROM specialties ORDER BY name');
+    const sel = document.getElementById('filter-spec');
+    specs.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = s.name;
+        sel.appendChild(opt);
+    });
+
+    document.getElementById('filter-spec').addEventListener('change', render);
+    document.getElementById('search').addEventListener('input', render);
+    render();
+})();
+</script>
+</body>
+</html>

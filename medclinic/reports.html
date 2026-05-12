@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Отчёты — МедПлюс</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+
+<nav class="site-nav navbar navbar-expand-lg no-print">
+    <div class="container">
+        <a class="navbar-brand" href="index.html"><i class="bi bi-heart-pulse-fill"></i> Мед<span class="accent">Плюс</span></a>
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+            <i class="bi bi-list text-white fs-3"></i>
+        </button>
+        <div class="collapse navbar-collapse" id="nav">
+            <ul class="navbar-nav mx-auto">
+                <li class="nav-item"><a class="nav-link" href="index.html">Главная</a></li>
+                <li class="nav-item"><a class="nav-link" href="doctors.html">Врачи</a></li>
+                <li class="nav-item"><a class="nav-link" href="services.html">Услуги</a></li>
+                <li class="nav-item"><a class="nav-link" href="schedule.html">Расписание</a></li>
+                <li class="nav-item"><a class="nav-link" href="patients.html">Пациенты</a></li>
+                <li class="nav-item"><a class="nav-link" href="visits.html">Приёмы</a></li>
+                <li class="nav-item"><a class="nav-link" href="medicines.html">Склад</a></li>
+                <li class="nav-item"><a class="nav-link" href="reports.html">Отчёты</a></li>
+            </ul>
+            <a href="visits.html" class="nav-link btn-login"><i class="bi bi-calendar-plus me-1"></i>Записать пациента</a>
+        </div>
+    </div>
+</nav>
+
+<header class="page-header no-print">
+    <div class="container">
+        <h1><i class="bi bi-file-earmark-text me-2"></i>Формирование отчётов</h1>
+        <nav><ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="index.html">Главная</a></li>
+            <li class="breadcrumb-item active">Отчёты</li>
+        </ol></nav>
+    </div>
+</header>
+
+<div class="container">
+
+    <!-- Переключатель отчётов -->
+    <div class="report-tabs d-flex flex-wrap mb-3 no-print">
+        <a class="nav-link" data-tab="order">           <i class="bi bi-file-medical"></i> Наряд на посещение</a>
+        <a class="nav-link" data-tab="prescription">    <i class="bi bi-prescription2"></i> Бланк рецепта</a>
+        <a class="nav-link" data-tab="warranty">        <i class="bi bi-patch-check"></i> Гарантийный талон</a>
+        <a class="nav-link" data-tab="order_mat">       <i class="bi bi-boxes"></i> Заказ материалов</a>
+        <a class="nav-link" data-tab="pricelist">       <i class="bi bi-cash-coin"></i> Прайс-лист услуг</a>
+    </div>
+
+    <!-- Панель выбора параметров отчёта -->
+    <div id="param-panel" class="toolbar no-print" style="display:none;"></div>
+
+    <!-- Контейнер документа -->
+    <div id="report-area"></div>
+
+    <div class="text-center mt-4 mb-5 no-print">
+        <button class="btn btn-primary" id="btn-print" disabled>
+            <i class="bi bi-printer"></i> Распечатать / сохранить PDF
+        </button>
+    </div>
+</div>
+
+<footer class="site-footer no-print">
+    <div class="container">
+        <div class="copy">© 2026 МедПлюс. АРМ администратора клиники.</div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/db.js"></script>
+<script src="js/main.js"></script>
+<script>
+
+const CLINIC_HEADER = `
+    <div class="clinic-header">
+        <h2>Многопрофильная клиника «МедПлюс»</h2>
+        <div class="sub">г. Бишкек, ул. Манаса 78 · тел. +996 (312) 90-12-34 · лицензия № МЗ КР 12/2019</div>
+    </div>
+`;
+
+function ru_today() {
+    const d = new Date();
+    return d.toLocaleDateString('ru-RU', { day:'2-digit', month:'long', year:'numeric' });
+}
+
+// ----- 1. Наряд на посещение -----
+function reportOrder(visitId) {
+    const v = DB.query(`
+        SELECT v.*,
+               p.full_name AS patient, p.birth_date AS p_birth, p.phone AS p_phone,
+               p.address AS p_addr, p.insurance_no,
+               d.full_name AS doctor, d.room,
+               sp.name AS specialty,
+               s.code AS service_code, s.name AS service_name,
+               s.price, s.duration
+        FROM visits v
+        JOIN patients   p  ON p.id  = v.patient_id
+        JOIN doctors    d  ON d.id  = v.doctor_id
+        JOIN specialties sp ON sp.id = d.specialty_id
+        JOIN services   s  ON s.id  = v.service_id
+        WHERE v.id = ?`, [visitId])[0];
+
+    if (!v) return '<div class="text-center text-muted py-5">Приём не найден</div>';
+
+    return `
+        <div class="report-document">
+            ${CLINIC_HEADER}
+            <h3 class="doc-title">Наряд на посещение № ${String(v.id).padStart(5,'0')}</h3>
+            <table>
+                <tr><th style="width:35%;">Дата выписки</th><td>${ru_today()}</td></tr>
+                <tr><th>Дата и время приёма</th><td><strong>${fmtDate(v.visit_date)} в ${v.visit_time}</strong></td></tr>
+                <tr><th>Пациент (ФИО)</th><td>${v.patient}</td></tr>
+                <tr><th>Дата рождения</th><td>${fmtDate(v.p_birth)}</td></tr>
+                <tr><th>Полис ОМС</th><td>${v.insurance_no || '—'}</td></tr>
+                <tr><th>Телефон</th><td>${v.p_phone}</td></tr>
+                <tr><th>Адрес</th><td>${v.p_addr || '—'}</td></tr>
+                <tr><th>Врач</th><td>${v.doctor} (${v.specialty})</td></tr>
+                <tr><th>Кабинет</th><td>${v.room || '—'}</td></tr>
+                <tr><th>Услуга</th><td>[${v.service_code}] ${v.service_name}</td></tr>
+                <tr><th>Длительность</th><td>${v.duration} мин</td></tr>
+                <tr><th>Стоимость</th><td><strong>${fmtPrice(v.price)}</strong></td></tr>
+            </table>
+            <p style="margin-top:18px;"><em>Просьба прибыть за 10 минут до начала приёма. При себе иметь документ, удостоверяющий личность, и полис ОМС.</em></p>
+            <div class="signatures">
+                <div>Администратор: <span class="sig-line"></span></div>
+                <div>Пациент: <span class="sig-line"></span></div>
+            </div>
+        </div>
+    `;
+}
+
+// ----- 2. Бланк рецепта -----
+function reportPrescription(visitId) {
+    const v = DB.query(`
+        SELECT v.*, p.full_name AS patient, p.birth_date AS p_birth,
+               d.full_name AS doctor, sp.name AS specialty
+        FROM visits v
+        JOIN patients   p  ON p.id  = v.patient_id
+        JOIN doctors    d  ON d.id  = v.doctor_id
+        JOIN specialties sp ON sp.id = d.specialty_id
+        WHERE v.id = ?`, [visitId])[0];
+
+    if (!v) return '<div class="text-center text-muted py-5">Приём не найден</div>';
+
+    const presc = DB.query(`
+        SELECT pr.*, m.name AS med_name, m.dosage, m.manufacturer
+        FROM prescriptions pr
+        JOIN medicines m ON m.id = pr.medicine_id
+        WHERE pr.visit_id = ?`, [visitId]);
+
+    let medsHtml;
+    if (!presc.length) {
+        medsHtml = '<p class="text-muted text-center my-4">По данному приёму назначения медикаментов отсутствуют.</p>';
+    } else {
+        medsHtml = `
+            <table>
+                <thead>
+                    <tr><th>№</th><th>Препарат</th><th>Дозировка</th><th>Кол-во</th><th>Способ применения</th></tr>
+                </thead>
+                <tbody>
+                    ${presc.map((m, i) => `
+                        <tr>
+                            <td>${i+1}</td>
+                            <td><strong>${m.med_name}</strong><br><small>${m.manufacturer || ''}</small></td>
+                            <td>${m.dosage || ''}</td>
+                            <td>${m.quantity}</td>
+                            <td>${m.instructions || ''}</td>
+                        </tr>`).join('')}
+                </tbody>
+            </table>
+        `;
+    }
+
+    return `
+        <div class="report-document">
+            ${CLINIC_HEADER}
+            <h3 class="doc-title">Рецептурный бланк</h3>
+            <table>
+                <tr><th style="width:30%;">Дата</th><td>${ru_today()}</td></tr>
+                <tr><th>ФИО пациента</th><td>${v.patient}</td></tr>
+                <tr><th>Дата рождения / возраст</th><td>${fmtDate(v.p_birth)} (${ageFrom(v.p_birth)} лет)</td></tr>
+                <tr><th>Диагноз</th><td>${v.diagnosis || '—'}</td></tr>
+            </table>
+            <h5 style="margin-top:20px;color:var(--secondary);">Rp. Назначения:</h5>
+            ${medsHtml}
+            <div class="signatures">
+                <div>Лечащий врач: ${v.doctor}<br>Подпись: <span class="sig-line"></span></div>
+                <div>М.П.</div>
+            </div>
+        </div>
+    `;
+}
+
+// ----- 3. Гарантийный талон -----
+function reportWarranty(visitId) {
+    const v = DB.query(`
+        SELECT v.*, p.full_name AS patient,
+               d.full_name AS doctor, sp.name AS specialty,
+               s.code AS service_code, s.name AS service_name,
+               s.price, s.warranty
+        FROM visits v
+        JOIN patients   p  ON p.id  = v.patient_id
+        JOIN doctors    d  ON d.id  = v.doctor_id
+        JOIN specialties sp ON sp.id = d.specialty_id
+        JOIN services   s  ON s.id  = v.service_id
+        WHERE v.id = ?`, [visitId])[0];
+
+    if (!v) return '<div class="text-center text-muted py-5">Приём не найден</div>';
+    if (!v.warranty) {
+        return `<div class="text-center text-muted py-5">
+                    На услугу «${v.service_name}» гарантия не предоставляется.
+                </div>`;
+    }
+
+    // Дата окончания гарантии
+    const start = new Date(v.visit_date);
+    const end = new Date(start.getTime() + v.warranty * 86400 * 1000);
+    const endIso = end.toISOString().split('T')[0];
+
+    return `
+        <div class="report-document">
+            ${CLINIC_HEADER}
+            <h3 class="doc-title">Гарантийный талон № ${String(v.id).padStart(5,'0')}/Г</h3>
+            <table>
+                <tr><th style="width:35%;">Дата оказания услуги</th><td>${fmtDate(v.visit_date)}</td></tr>
+                <tr><th>Пациент</th><td>${v.patient}</td></tr>
+                <tr><th>Услуга</th><td>[${v.service_code}] ${v.service_name}</td></tr>
+                <tr><th>Стоимость</th><td>${fmtPrice(v.price)}</td></tr>
+                <tr><th>Лечащий врач</th><td>${v.doctor} (${v.specialty})</td></tr>
+                <tr><th>Срок гарантии</th><td><strong>${v.warranty} дней</strong></td></tr>
+                <tr><th>Гарантия действует до</th><td><strong>${fmtDate(endIso)}</strong></td></tr>
+            </table>
+            <p style="margin-top:18px;font-size:.92rem;">
+                <strong>Условия гарантии.</strong> Клиника гарантирует качество оказанной услуги при условии
+                соблюдения рекомендаций врача. Гарантия не распространяется на повреждения, возникшие в
+                результате травм, нарушения рекомендаций по уходу и при обращении к другим специалистам без
+                согласования с клиникой.
+            </p>
+            <div class="signatures">
+                <div>Лечащий врач: <span class="sig-line"></span></div>
+                <div>М.П.</div>
+            </div>
+        </div>
+    `;
+}
+
+// ----- 4. Бланк заказа на материалы -----
+function reportOrderMat() {
+    const items = DB.query(`
+        SELECT *, (min_stock * 2 - stock_qty) AS to_order
+        FROM medicines
+        WHERE stock_qty <= min_stock
+        ORDER BY name
+    `);
+
+    const total = items.reduce((s, m) => s + m.price * Math.max(0, m.to_order), 0);
+
+    let body;
+    if (!items.length) {
+        body = '<p class="text-center text-muted my-4">На складе нет позиций с малым остатком — заказ не требуется.</p>';
+    } else {
+        body = `
+            <table>
+                <thead>
+                    <tr><th>№</th><th>Наименование</th><th>Производитель</th><th>Дозировка</th>
+                        <th>Остаток</th><th>Заказать</th><th>Цена</th><th>Сумма</th></tr>
+                </thead>
+                <tbody>
+                    ${items.map((m, i) => `
+                        <tr>
+                            <td>${i+1}</td>
+                            <td>${m.name}</td>
+                            <td>${m.manufacturer || '—'}</td>
+                            <td>${m.dosage || '—'}</td>
+                            <td>${m.stock_qty} ${m.unit}</td>
+                            <td><strong>${Math.max(0, m.to_order)} ${m.unit}</strong></td>
+                            <td>${fmtPrice(m.price)}</td>
+                            <td><strong>${fmtPrice(m.price * Math.max(0, m.to_order))}</strong></td>
+                        </tr>`).join('')}
+                    <tr>
+                        <td colspan="7" style="text-align:right;"><strong>ИТОГО:</strong></td>
+                        <td><strong>${fmtPrice(total)}</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        `;
+    }
+
+    return `
+        <div class="report-document">
+            ${CLINIC_HEADER}
+            <h3 class="doc-title">Заказ на материалы и медикаменты</h3>
+            <table>
+                <tr><th style="width:35%;">Дата заказа</th><td>${ru_today()}</td></tr>
+                <tr><th>Кому</th><td>ОсОО «ФармПоставка», Бишкек</td></tr>
+                <tr><th>От кого</th><td>Клиника «МедПлюс», склад медикаментов</td></tr>
+                <tr><th>Основание</th><td>пополнение остатков до нормативного уровня (2× мин. запас)</td></tr>
+            </table>
+            <h5 style="margin-top:18px;color:var(--secondary);">Спецификация:</h5>
+            ${body}
+            <div class="signatures">
+                <div>Зав. складом: <span class="sig-line"></span></div>
+                <div>Гл. врач: <span class="sig-line"></span></div>
+            </div>
+        </div>
+    `;
+}
+
+// ----- 5. Прайс-лист услуг -----
+function reportPricelist(category) {
+    let sql = `SELECT * FROM services`;
+    const params = [];
+    if (category) { sql += ' WHERE category = ?'; params.push(category); }
+    sql += ' ORDER BY category, name';
+    const rows = DB.query(sql, params);
+
+    const grouped = {};
+    rows.forEach(s => { (grouped[s.category] = grouped[s.category] || []).push(s); });
+
+    const body = Object.entries(grouped).map(([cat, list]) => `
+        <h5 style="margin-top:18px;color:var(--primary);">${cat}</h5>
+        <table>
+            <thead>
+                <tr><th style="width:90px;">Код</th><th>Наименование</th><th style="width:110px;">Длит., мин</th><th style="width:140px;">Стоимость</th></tr>
+            </thead>
+            <tbody>
+                ${list.map(s => `
+                    <tr>
+                        <td><code>${s.code}</code></td>
+                        <td>${s.name}<br><small style="color:#666;">${s.description || ''}</small></td>
+                        <td>${s.duration}</td>
+                        <td><strong>${fmtPrice(s.price)}</strong></td>
+                    </tr>`).join('')}
+            </tbody>
+        </table>
+    `).join('');
+
+    return `
+        <div class="report-document">
+            ${CLINIC_HEADER}
+            <h3 class="doc-title">Прайс-лист на медицинские услуги</h3>
+            <p>Действует с <strong>${ru_today()}</strong>. Цены указаны в кыргызских сомах.</p>
+            ${body || '<p class="text-center text-muted">Услуги не найдены</p>'}
+            <p style="margin-top:18px;font-size:.88rem;color:#555;">
+                Прайс-лист носит информационный характер. Окончательная стоимость лечения определяется
+                после консультации врача и зависит от объёма оказываемых услуг.
+            </p>
+            <div class="signatures">
+                <div>Гл. врач: <span class="sig-line"></span></div>
+                <div>Дата: ${ru_today()}</div>
+            </div>
+        </div>
+    `;
+}
+
+// ----- Управление вкладками -----
+function renderParamPanel(tab) {
+    const panel = document.getElementById('param-panel');
+
+    if (tab === 'order' || tab === 'prescription' || tab === 'warranty') {
+        const visits = DB.query(`
+            SELECT v.id, v.visit_date, v.visit_time,
+                   p.full_name AS patient, s.name AS service
+            FROM visits v
+            JOIN patients p ON p.id = v.patient_id
+            JOIN services s ON s.id = v.service_id
+            ORDER BY v.visit_date DESC, v.visit_time DESC
+        `);
+        panel.style.display = 'flex';
+        panel.innerHTML = `
+            <label class="form-label mb-0 me-2"><strong>Выберите приём:</strong></label>
+            <select id="visit-select" class="form-select" style="max-width:520px;">
+                ${visits.map(v =>
+                    `<option value="${v.id}">${fmtDate(v.visit_date)} ${v.visit_time} — ${v.patient} — ${v.service}</option>`
+                ).join('')}
+            </select>
+        `;
+        document.getElementById('visit-select').addEventListener('change', () => renderReport(tab));
+    } else if (tab === 'pricelist') {
+        const cats = DB.query('SELECT DISTINCT category FROM services ORDER BY category');
+        panel.style.display = 'flex';
+        panel.innerHTML = `
+            <label class="form-label mb-0 me-2"><strong>Категория:</strong></label>
+            <select id="cat-select" class="form-select" style="max-width:300px;">
+                <option value="">Все категории</option>
+                ${cats.map(c => `<option value="${c.category}">${c.category}</option>`).join('')}
+            </select>
+        `;
+        document.getElementById('cat-select').addEventListener('change', () => renderReport(tab));
+    } else {
+        panel.style.display = 'none';
+        panel.innerHTML = '';
+    }
+}
+
+function renderReport(tab) {
+    let html = '';
+    if (tab === 'order') {
+        const sel = document.getElementById('visit-select');
+        html = sel ? reportOrder(+sel.value) : '';
+    } else if (tab === 'prescription') {
+        const sel = document.getElementById('visit-select');
+        html = sel ? reportPrescription(+sel.value) : '';
+    } else if (tab === 'warranty') {
+        const sel = document.getElementById('visit-select');
+        html = sel ? reportWarranty(+sel.value) : '';
+    } else if (tab === 'order_mat') {
+        html = reportOrderMat();
+    } else if (tab === 'pricelist') {
+        const sel = document.getElementById('cat-select');
+        html = reportPricelist(sel ? sel.value : '');
+    }
+    document.getElementById('report-area').innerHTML = html;
+    document.getElementById('btn-print').disabled = !html;
+}
+
+function switchTab(tab, visitId) {
+    document.querySelectorAll('.report-tabs .nav-link').forEach(a => {
+        a.classList.toggle('active', a.dataset.tab === tab);
+    });
+    renderParamPanel(tab);
+
+    // Подставляем переданный visitId, если указан
+    if (visitId) {
+        const sel = document.getElementById('visit-select');
+        if (sel) sel.value = visitId;
+    }
+    renderReport(tab);
+}
+
+(async function () {
+    await DB.init();
+
+    document.querySelectorAll('.report-tabs .nav-link').forEach(a => {
+        a.addEventListener('click', e => { e.preventDefault(); switchTab(a.dataset.tab); });
+    });
+    document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+    // Параметры из URL
+    const urlParams = new URLSearchParams(location.search);
+    const tab = urlParams.get('tab') || 'order';
+    const visitId = urlParams.get('visit');
+    switchTab(tab, visitId);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Расписание — МедПлюс</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+
+<nav class="site-nav navbar navbar-expand-lg">
+    <div class="container">
+        <a class="navbar-brand" href="index.html"><i class="bi bi-heart-pulse-fill"></i> Мед<span class="accent">Плюс</span></a>
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+            <i class="bi bi-list text-white fs-3"></i>
+        </button>
+        <div class="collapse navbar-collapse" id="nav">
+            <ul class="navbar-nav mx-auto">
+                <li class="nav-item"><a class="nav-link" href="index.html">Главная</a></li>
+                <li class="nav-item"><a class="nav-link" href="doctors.html">Врачи</a></li>
+                <li class="nav-item"><a class="nav-link" href="services.html">Услуги</a></li>
+                <li class="nav-item"><a class="nav-link" href="schedule.html">Расписание</a></li>
+                <li class="nav-item"><a class="nav-link" href="patients.html">Пациенты</a></li>
+                <li class="nav-item"><a class="nav-link" href="visits.html">Приёмы</a></li>
+                <li class="nav-item"><a class="nav-link" href="medicines.html">Склад</a></li>
+                <li class="nav-item"><a class="nav-link" href="reports.html">Отчёты</a></li>
+            </ul>
+            <a href="visits.html" class="nav-link btn-login"><i class="bi bi-calendar-plus me-1"></i>Записать пациента</a>
+        </div>
+    </div>
+</nav>
+
+<header class="page-header">
+    <div class="container">
+        <h1><i class="bi bi-calendar3 me-2"></i>Расписание работы врачей</h1>
+        <nav><ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="index.html">Главная</a></li>
+            <li class="breadcrumb-item active">Расписание</li>
+        </ol></nav>
+    </div>
+</header>
+
+<div class="container">
+
+    <div class="toolbar">
+        <select id="filter-spec" class="form-select" style="max-width: 260px;">
+            <option value="">Все специальности</option>
+        </select>
+        <select id="filter-doctor" class="form-select" style="max-width: 280px;">
+            <option value="">Все врачи</option>
+        </select>
+        <span class="ms-auto small text-muted">
+            <span class="badge" style="background: rgba(13,124,139,.12); color: var(--primary-dark);">работа</span>
+            <span class="badge bg-light text-muted ms-2">выходной</span>
+        </span>
+    </div>
+
+    <div class="data-table p-3 mb-5">
+        <div class="table-responsive">
+            <table class="schedule-grid" id="grid">
+                <thead></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<footer class="site-footer">
+    <div class="container">
+        <div class="copy">© 2026 МедПлюс. АРМ администратора клиники.</div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/db.js"></script>
+<script src="js/main.js"></script>
+<script>
+const WEEKDAYS = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+
+function render() {
+    const spec   = document.getElementById('filter-spec').value;
+    const doctor = document.getElementById('filter-doctor').value;
+
+    let sql = `
+        SELECT d.id, d.full_name, d.room, sp.name AS specialty,
+               sc.weekday, sc.start_time, sc.end_time
+        FROM doctors d
+        JOIN specialties sp ON sp.id = d.specialty_id
+        LEFT JOIN schedule sc ON sc.doctor_id = d.id
+        WHERE 1=1
+    `;
+    const params = [];
+    if (spec)   { sql += ' AND d.specialty_id = ?'; params.push(spec); }
+    if (doctor) { sql += ' AND d.id = ?'; params.push(doctor); }
+    sql += ' ORDER BY sp.name, d.full_name, sc.weekday';
+
+    const rows = DB.query(sql, params);
+
+    // Группируем по доктору
+    const byDoctor = {};
+    rows.forEach(r => {
+        if (!byDoctor[r.id]) {
+            byDoctor[r.id] = { name: r.full_name, room: r.room, spec: r.specialty, days: {} };
+        }
+        if (r.weekday) {
+            byDoctor[r.id].days[r.weekday] = `${r.start_time}—${r.end_time}`;
+        }
+    });
+
+    const grid = document.getElementById('grid');
+    const thead = grid.querySelector('thead');
+    const tbody = grid.querySelector('tbody');
+
+    thead.innerHTML = '<tr><th style="min-width: 260px;">Врач</th>' +
+        WEEKDAYS.map(d => `<th>${d}</th>`).join('') + '</tr>';
+
+    const doctors = Object.values(byDoctor);
+    if (!doctors.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-3">По выбранным фильтрам никого нет</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = doctors.map(d => `
+        <tr>
+            <td style="background: #fff;">
+                <strong>${d.name}</strong><br>
+                <small class="text-muted">${d.spec} · каб. ${d.room || '—'}</small>
+            </td>
+            ${[1,2,3,4,5,6,7].map(w =>
+                d.days[w]
+                    ? `<td class="work">${d.days[w]}</td>`
+                    : `<td class="off">—</td>`
+            ).join('')}
+        </tr>
+    `).join('');
+}
+
+(async function () {
+    await DB.init();
+    const specs = DB.query('SELECT id, name FROM specialties ORDER BY name');
+    const specSel = document.getElementById('filter-spec');
+    specs.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = s.name;
+        specSel.appendChild(opt);
+    });
+
+    function reloadDoctorList() {
+        const spec = specSel.value;
+        let sql = 'SELECT id, full_name FROM doctors';
+        const params = [];
+        if (spec) { sql += ' WHERE specialty_id = ?'; params.push(spec); }
+        sql += ' ORDER BY full_name';
+        const docs = DB.query(sql, params);
+        const docSel = document.getElementById('filter-doctor');
+        docSel.innerHTML = '<option value="">Все врачи</option>' +
+            docs.map(d => `<option value="${d.id}">${d.full_name}</option>`).join('');
+    }
+    reloadDoctorList();
+
+    specSel.addEventListener('change', () => { reloadDoctorList(); render(); });
+    document.getElementById('filter-doctor').addEventListener('change', render);
+    render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Склад медикаментов — МедПлюс</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+
+<nav class="site-nav navbar navbar-expand-lg">
+    <div class="container">
+        <a class="navbar-brand" href="index.html"><i class="bi bi-heart-pulse-fill"></i> Мед<span class="accent">Плюс</span></a>
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+            <i class="bi bi-list text-white fs-3"></i>
+        </button>
+        <div class="collapse navbar-collapse" id="nav">
+            <ul class="navbar-nav mx-auto">
+                <li class="nav-item"><a class="nav-link" href="index.html">Главная</a></li>
+                <li class="nav-item"><a class="nav-link" href="doctors.html">Врачи</a></li>
+                <li class="nav-item"><a class="nav-link" href="services.html">Услуги</a></li>
+                <li class="nav-item"><a class="nav-link" href="schedule.html">Расписание</a></li>
+                <li class="nav-item"><a class="nav-link" href="patients.html">Пациенты</a></li>
+                <li class="nav-item"><a class="nav-link" href="visits.html">Приёмы</a></li>
+                <li class="nav-item"><a class="nav-link" href="medicines.html">Склад</a></li>
+                <li class="nav-item"><a class="nav-link" href="reports.html">Отчёты</a></li>
+            </ul>
+            <a href="visits.html" class="nav-link btn-login"><i class="bi bi-calendar-plus me-1"></i>Записать пациента</a>
+        </div>
+    </div>
+</nav>
+
+<header class="page-header">
+    <div class="container">
+        <h1><i class="bi bi-capsule me-2"></i>Склад медикаментов и материалов</h1>
+        <nav><ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="index.html">Главная</a></li>
+            <li class="breadcrumb-item active">Склад</li>
+        </ol></nav>
+    </div>
+</header>
+
+<div class="container">
+
+    <!-- Сводка -->
+    <div class="row g-3 mb-4" id="med-summary"></div>
+
+    <div class="toolbar">
+        <input type="search" id="search" class="form-control search-input" placeholder="Найти препарат…">
+        <select id="filter-stock" class="form-select" style="max-width: 220px;">
+            <option value="">Все позиции</option>
+            <option value="low">Малый остаток</option>
+            <option value="expiry">Скоро истекает срок</option>
+        </select>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#medModal" onclick="openCreate()">
+            <i class="bi bi-plus-lg"></i> Добавить позицию
+        </button>
+        <a href="reports.html?tab=order_mat" class="btn btn-outline-primary">
+            <i class="bi bi-file-earmark-text"></i> Сформировать заказ
+        </a>
+    </div>
+
+    <div class="data-table mb-5">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Препарат</th>
+                    <th>Производитель</th>
+                    <th>Дозировка</th>
+                    <th class="text-end">Остаток</th>
+                    <th class="text-end">Цена</th>
+                    <th>Срок годн.</th>
+                    <th class="text-end">Действия</th>
+                </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ===== Модалка ===== -->
+<div class="modal fade" id="medModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="med-form" class="needs-validation" novalidate>
+                <div class="modal-header bg-primary-c">
+                    <h5 class="modal-title" id="modal-title">Позиция склада</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="m-id">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label">Наименование *</label>
+                            <input type="text" id="m-name" class="form-control" required>
+                            <div class="invalid-feedback">Укажите наименование</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Производитель</label>
+                            <input type="text" id="m-man" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Дозировка / фасовка</label>
+                            <input type="text" id="m-dose" class="form-control" placeholder="500 мг, №20">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Ед. изм.</label>
+                            <input type="text" id="m-unit" class="form-control" value="уп.">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Цена, сом *</label>
+                            <input type="number" id="m-price" class="form-control" min="0" step="0.01" required>
+                            <div class="invalid-feedback">Укажите цену</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Остаток *</label>
+                            <input type="number" id="m-qty" class="form-control" min="0" required>
+                            <div class="invalid-feedback">Укажите остаток</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Минимальный запас</label>
+                            <input type="number" id="m-min" class="form-control" min="0" value="10">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Срок годности</label>
+                            <input type="date" id="m-exp" class="form-control">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check2"></i> Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<footer class="site-footer">
+    <div class="container">
+        <div class="copy">© 2026 МедПлюс. АРМ администратора клиники.</div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/db.js"></script>
+<script src="js/main.js"></script>
+<script>
+let modal;
+
+function renderSummary() {
+    const total   = DB.query('SELECT COUNT(*) AS n, ROUND(SUM(price * stock_qty)) AS val FROM medicines')[0];
+    const low     = DB.query('SELECT COUNT(*) AS n FROM medicines WHERE stock_qty <= min_stock')[0].n;
+    const expired = DB.query("SELECT COUNT(*) AS n FROM medicines WHERE expiry_date < date('now','+90 day')")[0].n;
+
+    document.getElementById('med-summary').innerHTML = `
+        <div class="col-md-3 col-6">
+            <div class="card-soft text-center">
+                <span class="feature-icon"><i class="bi bi-capsule"></i></span>
+                <h6 class="mb-1">Позиций на складе</h6>
+                <div class="h3 mb-0 text-primary-c">${total.n}</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card-soft text-center">
+                <span class="feature-icon"><i class="bi bi-cash-stack"></i></span>
+                <h6 class="mb-1">Стоимость остатков</h6>
+                <div class="h3 mb-0 text-primary-c">${fmtPrice(total.val || 0)}</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card-soft text-center" style="border-left: 4px solid #f4a261;">
+                <span class="feature-icon" style="background: rgba(244,162,97,.15); color: #b06800;"><i class="bi bi-exclamation-triangle"></i></span>
+                <h6 class="mb-1">Малый остаток</h6>
+                <div class="h3 mb-0" style="color: #b06800;">${low}</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card-soft text-center" style="border-left: 4px solid #e63946;">
+                <span class="feature-icon" style="background: rgba(230,57,70,.12); color: #c81e2e;"><i class="bi bi-calendar-x"></i></span>
+                <h6 class="mb-1">Истекает в 90 дней</h6>
+                <div class="h3 mb-0 text-danger-c">${expired}</div>
+            </div>
+        </div>
+    `;
+}
+
+function render() {
+    const q      = document.getElementById('search').value.trim().toLowerCase();
+    const filter = document.getElementById('filter-stock').value;
+
+    let sql = 'SELECT * FROM medicines WHERE 1=1';
+    const params = [];
+    if (q) {
+        sql += ' AND (LOWER(name) LIKE ? OR LOWER(manufacturer) LIKE ?)';
+        params.push('%'+q+'%','%'+q+'%');
+    }
+    if (filter === 'low')    sql += ' AND stock_qty <= min_stock';
+    if (filter === 'expiry') sql += " AND expiry_date < date('now','+90 day')";
+    sql += ' ORDER BY name';
+
+    const rows = DB.query(sql, params);
+    const tbody = document.getElementById('rows');
+
+    if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Ничего не найдено</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = rows.map(m => {
+        const isLow = m.stock_qty <= m.min_stock;
+        const expSoon = m.expiry_date && new Date(m.expiry_date) < new Date(Date.now() + 90*86400*1000);
+        return `
+            <tr ${isLow ? 'style="background:#fff8eb;"' : ''}>
+                <td><strong>${m.name}</strong></td>
+                <td>${m.manufacturer || '—'}</td>
+                <td>${m.dosage || '—'}</td>
+                <td class="text-end">
+                    <strong>${m.stock_qty}</strong> ${m.unit}
+                    ${isLow ? '<br><span class="status-badge status-canceled">мало</span>' : ''}
+                </td>
+                <td class="text-end">${fmtPrice(m.price)}</td>
+                <td>
+                    ${m.expiry_date ? fmtDate(m.expiry_date) : '—'}
+                    ${expSoon ? '<br><span class="status-badge status-canceled">истекает</span>' : ''}
+                </td>
+                <td class="text-end">
+                    <button class="btn btn-sm btn-outline-primary me-1" onclick="openEdit(${m.id})"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="del(${m.id})"><i class="bi bi-trash"></i></button>
+                </td>
+            </tr>`;
+    }).join('');
+}
+
+function openCreate() {
+    document.getElementById('modal-title').textContent = 'Новая позиция склада';
+    document.getElementById('med-form').reset();
+    document.getElementById('med-form').classList.remove('was-validated');
+    document.getElementById('m-id').value = '';
+    document.getElementById('m-unit').value = 'уп.';
+    document.getElementById('m-min').value = 10;
+}
+
+function openEdit(id) {
+    const m = DB.query('SELECT * FROM medicines WHERE id=?',[id])[0];
+    if (!m) return;
+    document.getElementById('modal-title').textContent = 'Редактировать «' + m.name + '»';
+    document.getElementById('m-id').value    = m.id;
+    document.getElementById('m-name').value  = m.name;
+    document.getElementById('m-man').value   = m.manufacturer || '';
+    document.getElementById('m-dose').value  = m.dosage || '';
+    document.getElementById('m-unit').value  = m.unit || 'уп.';
+    document.getElementById('m-price').value = m.price;
+    document.getElementById('m-qty').value   = m.stock_qty;
+    document.getElementById('m-min').value   = m.min_stock;
+    document.getElementById('m-exp').value   = m.expiry_date || '';
+    document.getElementById('med-form').classList.remove('was-validated');
+    modal.show();
+}
+
+function del(id) {
+    if (!confirmAction('Удалить позицию со склада?')) return;
+    DB.exec('DELETE FROM medicines WHERE id=?',[id]);
+    notify('Позиция удалена', 'success');
+    renderSummary(); render();
+}
+
+function submit(e) {
+    e.preventDefault();
+    const f = e.target;
+    if (!f.checkValidity()) { f.classList.add('was-validated'); return; }
+
+    const id = document.getElementById('m-id').value;
+    const data = [
+        document.getElementById('m-name').value.trim(),
+        document.getElementById('m-man').value.trim() || null,
+        document.getElementById('m-dose').value.trim() || null,
+        document.getElementById('m-unit').value.trim() || 'уп.',
+        +document.getElementById('m-price').value,
+        +document.getElementById('m-qty').value,
+        +document.getElementById('m-min').value || 0,
+        document.getElementById('m-exp').value || null
+    ];
+
+    if (id) {
+        DB.exec(`UPDATE medicines
+                 SET name=?, manufacturer=?, dosage=?, unit=?, price=?,
+                     stock_qty=?, min_stock=?, expiry_date=?
+                 WHERE id=?`, [...data, id]);
+        notify('Позиция обновлена', 'success');
+    } else {
+        DB.exec(`INSERT INTO medicines (name, manufacturer, dosage, unit, price,
+                                        stock_qty, min_stock, expiry_date)
+                 VALUES (?,?,?,?,?,?,?,?)`, data);
+        notify('Позиция добавлена на склад', 'success');
+    }
+    modal.hide();
+    renderSummary(); render();
+}
+
+(async function () {
+    await DB.init();
+    modal = new bootstrap.Modal(document.getElementById('medModal'));
+    document.getElementById('med-form').addEventListener('submit', submit);
+    document.getElementById('search').addEventListener('input', render);
+    document.getElementById('filter-stock').addEventListener('change', render);
+    renderSummary();
+    render();
+})();
+</script>
+</body>
+</html>

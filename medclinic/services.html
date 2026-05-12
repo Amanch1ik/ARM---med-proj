@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Услуги — МедПлюс</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+
+<nav class="site-nav navbar navbar-expand-lg">
+    <div class="container">
+        <a class="navbar-brand" href="index.html"><i class="bi bi-heart-pulse-fill"></i> Мед<span class="accent">Плюс</span></a>
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+            <i class="bi bi-list text-white fs-3"></i>
+        </button>
+        <div class="collapse navbar-collapse" id="nav">
+            <ul class="navbar-nav mx-auto">
+                <li class="nav-item"><a class="nav-link" href="index.html">Главная</a></li>
+                <li class="nav-item"><a class="nav-link" href="doctors.html">Врачи</a></li>
+                <li class="nav-item"><a class="nav-link" href="services.html">Услуги</a></li>
+                <li class="nav-item"><a class="nav-link" href="schedule.html">Расписание</a></li>
+                <li class="nav-item"><a class="nav-link" href="patients.html">Пациенты</a></li>
+                <li class="nav-item"><a class="nav-link" href="visits.html">Приёмы</a></li>
+                <li class="nav-item"><a class="nav-link" href="medicines.html">Склад</a></li>
+                <li class="nav-item"><a class="nav-link" href="reports.html">Отчёты</a></li>
+            </ul>
+            <a href="visits.html" class="nav-link btn-login"><i class="bi bi-calendar-plus me-1"></i>Записать пациента</a>
+        </div>
+    </div>
+</nav>
+
+<header class="page-header">
+    <div class="container">
+        <h1><i class="bi bi-clipboard2-pulse me-2"></i>Прайс-лист медицинских услуг</h1>
+        <nav><ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="index.html">Главная</a></li>
+            <li class="breadcrumb-item active">Услуги</li>
+        </ol></nav>
+    </div>
+</header>
+
+<div class="container">
+
+    <div class="toolbar">
+        <select id="filter-cat" class="form-select" style="max-width: 240px;">
+            <option value="">Все категории</option>
+        </select>
+        <input type="search" id="search" class="form-control search-input" placeholder="Найти услугу…">
+        <a href="reports.html?tab=pricelist" class="btn btn-outline-primary ms-auto">
+            <i class="bi bi-printer"></i> Распечатать прайс
+        </a>
+    </div>
+
+    <!-- Сводка по категориям -->
+    <div class="row g-3 mb-4" id="cat-summary"></div>
+
+    <div class="data-table mb-5">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 80px;">Код</th>
+                    <th>Услуга</th>
+                    <th>Категория</th>
+                    <th style="width: 110px;">Длит.</th>
+                    <th style="width: 120px;">Гарантия</th>
+                    <th class="text-end" style="width: 130px;">Стоимость</th>
+                    <th style="width: 220px;" class="text-end">Популярность</th>
+                </tr>
+            </thead>
+            <tbody id="rows">
+                <tr><td colspan="7" class="text-center text-muted py-4">Загрузка…</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<footer class="site-footer">
+    <div class="container">
+        <div class="copy">© 2026 МедПлюс. АРМ администратора клиники.</div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/db.js"></script>
+<script src="js/main.js"></script>
+<script>
+const ICONS = {
+    'Терапия':       'bi-clipboard2-pulse',
+    'Стоматология':  'bi-emoji-smile',
+    'Кардиология':   'bi-heart-pulse',
+    'Неврология':    'bi-activity',
+    'Офтальмология': 'bi-eye',
+    'Педиатрия':     'bi-emoji-laughing',
+    'Гинекология':   'bi-gender-female',
+    'Диагностика':   'bi-search',
+    'Лаборатория':   'bi-droplet-half'
+};
+
+function render() {
+    const cat = document.getElementById('filter-cat').value;
+    const q   = document.getElementById('search').value.trim().toLowerCase();
+
+    // JOIN с visits для расчёта популярности (кол-во оказаний)
+    let sql = `
+        SELECT s.*, COUNT(v.id) AS times_used
+        FROM services s
+        LEFT JOIN visits v ON v.service_id = s.id
+        WHERE 1=1
+    `;
+    const params = [];
+    if (cat) { sql += ' AND s.category = ?'; params.push(cat); }
+    if (q)   { sql += ' AND (LOWER(s.name) LIKE ? OR LOWER(s.description) LIKE ?)'; params.push('%'+q+'%', '%'+q+'%'); }
+    sql += ' GROUP BY s.id ORDER BY s.category, s.name';
+
+    const rows = DB.query(sql, params);
+    const maxUses = Math.max(1, ...rows.map(r => r.times_used));
+
+    const tbody = document.getElementById('rows');
+    if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Ничего не найдено</td></tr>';
+        return;
+    }
+    tbody.innerHTML = rows.map(s => `
+        <tr>
+            <td><code>${s.code}</code></td>
+            <td>
+                <strong>${s.name}</strong><br>
+                <small class="text-muted">${s.description || ''}</small>
+            </td>
+            <td><span class="cat-badge"><i class="bi ${ICONS[s.category] || 'bi-bookmark'}"></i> ${s.category}</span></td>
+            <td>${s.duration} мин</td>
+            <td>${s.warranty ? s.warranty + ' дн.' : '—'}</td>
+            <td class="text-end"><strong>${fmtPrice(s.price)}</strong></td>
+            <td>
+                <div class="progress" style="height: 8px;">
+                    <div class="progress-bar bg-primary-c" style="width: ${(s.times_used / maxUses * 100).toFixed(0)}%"></div>
+                </div>
+                <small class="text-muted">${s.times_used} раз</small>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function renderCategorySummary() {
+    const summary = DB.query(`
+        SELECT category, COUNT(*) AS n, ROUND(AVG(price)) AS avg_price
+        FROM services
+        GROUP BY category
+        ORDER BY category
+    `);
+    document.getElementById('cat-summary').innerHTML = summary.map(c => `
+        <div class="col-6 col-md-3">
+            <div class="card-soft text-center" style="cursor: pointer" onclick="filterByCat('${c.category}')">
+                <span class="feature-icon"><i class="bi ${ICONS[c.category] || 'bi-bookmark'}"></i></span>
+                <h6 class="mb-1">${c.category}</h6>
+                <div class="text-muted small">${c.n} услуг · средн. ${fmtPrice(c.avg_price)}</div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function filterByCat(cat) {
+    document.getElementById('filter-cat').value = cat;
+    render();
+}
+
+(async function () {
+    await DB.init();
+    const cats = DB.query('SELECT DISTINCT category FROM services ORDER BY category');
+    const sel = document.getElementById('filter-cat');
+    cats.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.category;
+        opt.textContent = c.category;
+        sel.appendChild(opt);
+    });
+
+    document.getElementById('filter-cat').addEventListener('change', render);
+    document.getElementById('search').addEventListener('input', render);
+    renderCategorySummary();
+    render();
+})();
+</script>
+</body>
+</html>

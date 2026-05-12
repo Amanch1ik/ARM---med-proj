@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>МедПлюс — клиника общей практики</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+
+<!-- ===== Navbar ===== -->
+<nav class="site-nav navbar navbar-expand-lg">
+    <div class="container">
+        <a class="navbar-brand" href="index.html">
+            <i class="bi bi-heart-pulse-fill"></i>
+            Мед<span class="accent">Плюс</span>
+        </a>
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+            <i class="bi bi-list text-white fs-3"></i>
+        </button>
+        <div class="collapse navbar-collapse" id="nav">
+            <ul class="navbar-nav mx-auto">
+                <li class="nav-item"><a class="nav-link" href="index.html">Главная</a></li>
+                <li class="nav-item"><a class="nav-link" href="doctors.html">Врачи</a></li>
+                <li class="nav-item"><a class="nav-link" href="services.html">Услуги</a></li>
+                <li class="nav-item"><a class="nav-link" href="schedule.html">Расписание</a></li>
+                <li class="nav-item"><a class="nav-link" href="patients.html">Пациенты</a></li>
+                <li class="nav-item"><a class="nav-link" href="visits.html">Приёмы</a></li>
+                <li class="nav-item"><a class="nav-link" href="medicines.html">Склад</a></li>
+                <li class="nav-item"><a class="nav-link" href="reports.html">Отчёты</a></li>
+            </ul>
+            <a href="visits.html" class="nav-link btn-login">
+                <i class="bi bi-calendar-plus me-1"></i>Записать пациента
+            </a>
+        </div>
+    </div>
+</nav>
+
+<!-- ===== Hero ===== -->
+<section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-overlay"></div>
+    <div class="container hero-content">
+        <span class="hero-badge"><i class="bi bi-shield-check"></i> Лицензия № МЗ КР 12/2019</span>
+        <h1>Многопрофильная клиника<br>«МедПлюс»</h1>
+        <p class="lead">Автоматизированное рабочее место администратора: ведение пациентов, расписание врачей, прайс услуг, склад медикаментов и формирование отчётной документации.</p>
+        <a href="visits.html" class="hero-btn"><i class="bi bi-calendar-plus me-2"></i>Записать пациента</a>
+        <a href="services.html" class="hero-btn-outline">Смотреть услуги</a>
+    </div>
+</section>
+
+<!-- ===== Stats bar ===== -->
+<section class="stats-bar">
+    <div class="container">
+        <div class="row text-center g-3">
+            <div class="col-6 col-md-3 stat-item">
+                <span class="num" id="stat-patients" data-count="0">0</span>
+                <span class="label">пациентов в базе</span>
+            </div>
+            <div class="col-6 col-md-3 stat-item">
+                <span class="num" id="stat-doctors" data-count="0">0</span>
+                <span class="label">врачей</span>
+            </div>
+            <div class="col-6 col-md-3 stat-item">
+                <span class="num" id="stat-services" data-count="0">0</span>
+                <span class="label">видов услуг</span>
+            </div>
+            <div class="col-6 col-md-3 stat-item">
+                <span class="num" id="stat-visits" data-count="0">0</span>
+                <span class="label">приёмов проведено</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===== Quick links ===== -->
+<section class="container mb-5">
+    <h2 class="mb-4" style="color: var(--secondary); font-weight: 700;">Основные разделы АРМ</h2>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <a href="patients.html" class="text-decoration-none">
+                <div class="card-soft h-100">
+                    <span class="feature-icon"><i class="bi bi-people-fill"></i></span>
+                    <h5 class="text-dark mb-2">Картотека пациентов</h5>
+                    <p class="text-muted mb-0">Регистрация, поиск, редактирование данных пациентов. Хранение паспорта и полиса ОМС.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="visits.html" class="text-decoration-none">
+                <div class="card-soft h-100">
+                    <span class="feature-icon"><i class="bi bi-calendar-week"></i></span>
+                    <h5 class="text-dark mb-2">Запись на приём</h5>
+                    <p class="text-muted mb-0">Создание новых приёмов с выбором врача, услуги и времени. Журнал всех визитов.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="services.html" class="text-decoration-none">
+                <div class="card-soft h-100">
+                    <span class="feature-icon"><i class="bi bi-clipboard2-pulse"></i></span>
+                    <h5 class="text-dark mb-2">Прайс-лист услуг</h5>
+                    <p class="text-muted mb-0">Каталог медицинских услуг с описанием, длительностью приёма и стоимостью.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="schedule.html" class="text-decoration-none">
+                <div class="card-soft h-100">
+                    <span class="feature-icon"><i class="bi bi-calendar3"></i></span>
+                    <h5 class="text-dark mb-2">Расписание врачей</h5>
+                    <p class="text-muted mb-0">Графики работы по дням недели. Поиск свободного времени для записи пациента.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="medicines.html" class="text-decoration-none">
+                <div class="card-soft h-100">
+                    <span class="feature-icon"><i class="bi bi-capsule"></i></span>
+                    <h5 class="text-dark mb-2">Склад медикаментов</h5>
+                    <p class="text-muted mb-0">Учёт остатков, сроков годности. Автоматическое предупреждение о малых запасах.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="reports.html" class="text-decoration-none">
+                <div class="card-soft h-100">
+                    <span class="feature-icon"><i class="bi bi-file-earmark-text"></i></span>
+                    <h5 class="text-dark mb-2">Отчётная документация</h5>
+                    <p class="text-muted mb-0">Наряды на посещение, рецепты, гарантийные талоны, заказы материалов, прайс-листы.</p>
+                </div>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- ===== Сегодняшние приёмы ===== -->
+<section class="container mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 style="color: var(--secondary); font-weight: 700; margin: 0;">Сегодня и ближайшие дни</h3>
+        <a href="visits.html" class="btn btn-outline-primary btn-sm">Все приёмы <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="data-table">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Дата</th>
+                    <th>Время</th>
+                    <th>Пациент</th>
+                    <th>Врач</th>
+                    <th>Услуга</th>
+                    <th>Статус</th>
+                </tr>
+            </thead>
+            <tbody id="upcoming-visits">
+                <tr><td colspan="6" class="text-center text-muted">Загрузка…</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- ===== Footer ===== -->
+<footer class="site-footer">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <h6><i class="bi bi-heart-pulse-fill text-primary-c"></i> МедПлюс</h6>
+                <p class="mb-0">Многопрофильная клиника общей практики в Бишкеке. Работаем с 2009 года.</p>
+            </div>
+            <div class="col-md-4">
+                <h6>Контакты</h6>
+                <p class="mb-1"><i class="bi bi-geo-alt me-2"></i>г. Бишкек, ул. Манаса 78</p>
+                <p class="mb-1"><i class="bi bi-telephone me-2"></i>+996 (312) 90-12-34</p>
+                <p class="mb-0"><i class="bi bi-envelope me-2"></i>info@medplus.kg</p>
+            </div>
+            <div class="col-md-4">
+                <h6>Разделы</h6>
+                <a href="doctors.html">Врачи</a> · <a href="services.html">Услуги</a> · <a href="schedule.html">Расписание</a><br>
+                <a href="reports.html">Отчёты</a> · <a href="medicines.html">Склад</a>
+            </div>
+        </div>
+        <div class="copy">
+            © 2026 МедПлюс. АРМ администратора клиники.
+            <a href="#" onclick="resetDatabase(); return false;" class="ms-3">Сбросить демо-данные</a>
+        </div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/db.js"></script>
+<script src="js/main.js"></script>
+<script>
+(async function () {
+    await DB.init();
+
+    // Считаем статистику
+    const stats = {
+        patients: DB.query('SELECT COUNT(*) AS n FROM patients')[0].n,
+        doctors:  DB.query('SELECT COUNT(*) AS n FROM doctors')[0].n,
+        services: DB.query('SELECT COUNT(*) AS n FROM services')[0].n,
+        visits:   DB.query("SELECT COUNT(*) AS n FROM visits WHERE status='завершён'")[0].n
+    };
+    document.getElementById('stat-patients').dataset.count = stats.patients;
+    document.getElementById('stat-doctors').dataset.count  = stats.doctors;
+    document.getElementById('stat-services').dataset.count = stats.services;
+    document.getElementById('stat-visits').dataset.count   = stats.visits;
+    animateCounters();
+
+    // Ближайшие приёмы
+    const upcoming = DB.query(`
+        SELECT v.visit_date, v.visit_time, v.status,
+               p.full_name AS patient,
+               d.full_name AS doctor,
+               s.name      AS service
+        FROM visits v
+        JOIN patients p ON p.id = v.patient_id
+        JOIN doctors  d ON d.id = v.doctor_id
+        JOIN services s ON s.id = v.service_id
+        WHERE v.visit_date >= date('now')
+        ORDER BY v.visit_date, v.visit_time
+        LIMIT 8
+    `);
+
+    const tbody = document.getElementById('upcoming-visits');
+    if (!upcoming.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Запланированных приёмов нет</td></tr>';
+        return;
+    }
+
+    const statusClass = {
+        'запланирован': 'status-planned',
+        'завершён':     'status-done',
+        'отменён':      'status-canceled'
+    };
+
+    tbody.innerHTML = upcoming.map(v => `
+        <tr>
+            <td>${fmtDate(v.visit_date)}</td>
+            <td><strong>${v.visit_time}</strong></td>
+            <td>${v.patient}</td>
+            <td>${v.doctor}</td>
+            <td>${v.service}</td>
+            <td><span class="status-badge ${statusClass[v.status] || ''}">${v.status}</span></td>
+        </tr>
+    `).join('');
+})();
+</script>
+</body>
+</html>
